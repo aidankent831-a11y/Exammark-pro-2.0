@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExamMark Pro | Pangasinan State University</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+</head>
+<body>
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="brand-logo emp-logo">
+          <div class="emp-text">EMP</div>
+        </div>
+        <h1>ExamMark Pro</h1>
+        <p>Pangasinan State University</p>
+      </div>
+
+      <!-- Tabs -->
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-tab="login">Login</button>
+        <button class="auth-tab" data-tab="register">Register</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <div id="loginForm" class="auth-form">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="loginEmail" placeholder="your@email.com" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPass" placeholder="Password" />
+        </div>
+        <button id="emailLoginBtn" class="btn primary full-width">Login</button>
+        <button id="forgotPassBtn" class="btn secondary full-width" style="margin-top:6px;font-size:0.85rem;">Forgot Password?</button>
+        
+        <div class="login-divider">or</div>
+        <button id="googleLoginBtn" class="btn secondary full-width google-btn">
+          <span style="font-size:1.1rem">G</span> Continue with Google
+        </button>
+        <button id="facebookLoginBtn" class="btn secondary full-width facebook-btn">
+          <span style="font-size:1.1rem">f</span> Continue with Facebook
+        </button>
+        <button id="guestBtn" class="btn secondary full-width" style="margin-top:8px;">Continue as Guest</button>
+      </div>
+
+      <!-- REGISTER FORM -->
+      <div id="registerForm" class="auth-form" style="display:none;">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="regName" placeholder="Your full name" />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="regEmail" placeholder="your@email.com" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="regPass" placeholder="Min. 6 characters" />
+        </div>
+        <button id="emailRegisterBtn" class="btn primary full-width">Create Account</button>
+        <div class="login-divider">or</div>
+        <button id="googleRegisterBtn" class="btn secondary full-width google-btn">
+          <span style="font-size:1.1rem">G</span> Sign up with Google
+        </button>
+        <button id="facebookRegisterBtn" class="btn secondary full-width facebook-btn">
+          <span style="font-size:1.1rem">f</span> Sign up with Facebook
+        </button>
+      </div>
+
+      <p class="login-footer">Secure authentication powered by Firebase</p>
+    </div>
+  </div>
+
+  <div class="app" id="mainApp" style="display:none;">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo emp-logo">
+          <div class="emp-text">EMP</div>
+        </div>
+        <div class="brand-text">
+          <h1>ExamMark Pro</h1>
+          <p>Pangasinan State University</p>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-section="dashboard"><span class="nav-icon">🏠</span> Dashboard</button>
+        <button class="nav-btn" data-section="examinations"><span class="nav-icon">📝</span> Examinations</button>
+        <button class="nav-btn" data-section="results"><span class="nav-icon">👥</span> Student Results</button>
+        <button class="nav-btn" data-section="statistics"><span class="nav-icon">📈</span> Statistics</button>
+        <button class="nav-btn" data-section="compare"><span class="nav-icon">🔄</span> Compare Exams</button>
+        <button class="nav-btn" data-section="settings"><span class="nav-icon">⚙️</span> Settings</button>
+        <button class="nav-btn" data-section="account"><span class="nav-icon">👤</span> My Account</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="userInfo" class="user-info" style="display:none;">
+          <div id="userName" style="font-weight:600;font-size:0.9rem;"></div>
+          <div id="userEmail" style="font-size:0.75rem;opacity:0.8;"></div>
+        </div>
+        <div id="adminStatus" class="admin-status">👁 Viewer Mode</div>
+        <button id="adminLoginBtn" class="theme-btn" style="margin-bottom:8px;">Logout / Switch Account</button>
+        <button id="themeToggle" class="theme-btn">
+          <span id="themeIcon">🌙</span> <span id="themeText">Dark Mode</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle">☰</button>
+        <h2 id="pageTitle">Dashboard</h2>
+        <div class="topbar-actions">
+          <span class="badge" id="activeExamBadge">No exam selected</span>
+        </div>
+      </header>
+
+      <section id="dashboard" class="section active">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+          <div id="lastUpdated" style="font-size:0.85rem;color:var(--text-muted);">Loading data...</div>
+          <button id="refreshBtn" class="btn secondary btn-sm">↻ Refresh Data</button>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card primary"><div class="stat-icon">📝</div><div><p class="stat-label">Examinations</p><h3 id="dashExams">0</h3></div></div>
+          <div class="stat-card success"><div class="stat-icon">👥</div><div><p class="stat-label">Total Results</p><h3 id="dashStudents">0</h3></div></div>
+          <div class="stat-card warning"><div class="stat-icon">📊</div><div><p class="stat-label">Overall Average</p><h3 id="dashAverage">—</h3></div></div>
+          <div class="stat-card info"><div class="stat-icon">✅</div><div><p class="stat-label">Overall Pass Rate</p><h3 id="dashPassRate">—</h3></div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><h3>Recent Examinations</h3><div id="recentExamsList" class="list-empty">Loading...</div></div>
+          <div class="card"><h3>Quick Stats (Current Exam)</h3><div id="quickStats" class="quick-stats"><p>Select an examination</p></div></div>
+        </div>
+        <div class="card">
+          <h3>🏆 Top Performers (Current Exam)</h3>
+          <div id="topPerformers" class="list-empty">Select an examination to see top students</div>
+        </div>
+      </section>
+
+      <section id="examinations" class="section">
+        <div class="card admin-only">
+          <h3>Create New Examination</h3>
+          <form id="examForm" class="form-grid">
+            <div class="form-group"><label>Examination Name *</label><input type="text" id="examName" required /></div>
+            <div class="form-group"><label>Date *</label><input type="date" id="examDate" required /></div>
+            <div class="form-group"><label>Subject</label><input type="text" id="examSubject" /></div>
+            <div class="form-group"><label>Pass Mark</label><input type="number" id="examPassMark" min="0" max="100" value="75" /></div>
+            <div class="form-actions"><button type="submit" class="btn primary">Create Examination</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>All Examinations</h3><span class="count" id="examCount">0 exams</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Name</th><th>Subject</th><th>Date</th><th>Pass Mark</th><th>Results</th><th class="admin-only">Actions</th></tr></thead>
+              <tbody id="examTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="results" class="section">
+        <div class="card">
+          <h3>Select Examination</h3>
+          <select id="examSelector" class="full-width"></select>
+        </div>
+        <div class="card admin-only">
+          <h3 id="formTitle">Add Student Result</h3>
+          <form id="resultForm" class="form-grid">
+            <div class="form-group"><label>Student ID *</label><input type="text" id="studentId" required /></div>
+            <div class="form-group"><label>Full Name *</label><input type="text" id="studentName" required /></div>
+            <div class="form-group"><label>Section *</label><input type="text" id="studentSection" required /></div>
+            <div class="form-group"><label>Score (0–100) *</label><input type="number" id="studentScore" min="0" max="100" step="0.01" required /></div>
+            <div class="form-actions">
+              <button type="submit" class="btn primary" id="submitResultBtn">Add Result</button>
+              <button type="button" class="btn secondary" id="cancelEditBtn" hidden>Cancel</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <div class="filters">
+            <div class="form-group"><label>Search</label><input type="text" id="searchInput" placeholder="Name or ID..." /></div>
+            <div class="form-group"><label>Section</label><select id="sectionFilter"><option value="">All Sections</option></select></div>
+            <div class="form-group"><label>Sort By</label>
+              <select id="sortBy">
+                <option value="rank">Rank (Highest)</option>
+                <option value="score-asc">Score (Lowest)</option>
+                <option value="name">Name A–Z</option>
+                <option value="id">Student ID</option>
+              </select>
+            </div>
+          </div>
+          <div class="action-bar">
+            <button class="btn success" id="exportCsvBtn">📥 Export CSV</button>
+            <button class="btn secondary admin-only" id="exportJsonBtn">💾 Export Backup</button>
+            <button class="btn secondary admin-only" id="importJsonBtn">📂 Import Backup</button>
+            <input type="file" id="importFile" accept=".json" hidden />
+            <button class="btn secondary" id="printBtn">🖨️ Print</button>
+            <button class="btn danger admin-only" id="clearExamResultsBtn">Clear This Exam</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rank</th><th>Student ID</th><th>Name</th><th>Section</th><th>Score</th><th>Grade</th><th>Status</th><th class="admin-only">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="resultsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="statistics" class="section">
+        <div class="card">
+          <h3>Select Examination for Statistics</h3>
+          <select id="statsExamSelector" class="full-width"></select>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><p class="stat-label">Students</p><h3 id="statCount">0</h3></div>
+          <div class="stat-card"><p class="stat-label">Average</p><h3 id="statAvg">—</h3></div>
+          <div class="stat-card"><p class="stat-label">Median</p><h3 id="statMedian">—</h3></div>
+          <div class="stat-card"><p class="stat-label">Std. Dev.</p><h3 id="statStd">—</h3></div>
+          <div class="stat-card success"><p class="stat-label">Highest</p><h3 id="statHigh">—</h3></div>
+          <div class="stat-card danger"><p class="stat-label">Lowest</p><h3 id="statLow">—</h3></div>
+          <div class="stat-card success"><p class="stat-label">Passed</p><h3 id="statPassed">0</h3></div>
+          <div class="stat-card danger"><p class="stat-label">Failed</p><h3 id="statFailed">0</h3></div>
+          <div class="stat-card info"><p class="stat-label">Pass Rate</p><h3 id="statPassRate">—</h3></div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><h3>Score Distribution</h3><canvas id="distChart" height="220"></canvas></div>
+          <div class="card"><h3>Grade Breakdown</h3><canvas id="gradeChart" height="220"></canvas></div>
+        </div>
+        <div class="card"><h3>Section Performance</h3><div id="sectionPerformance" class="list-empty">No data</div></div>
+      </section>
+
+      <section id="compare" class="section">
+        <div class="card">
+          <h3>Compare Two Examinations</h3>
+          <div class="form-grid">
+            <div class="form-group"><label>Exam A</label><select id="compareA"></select></div>
+            <div class="form-group"><label>Exam B</label><select id="compareB"></select></div>
+            <div class="form-actions"><button class="btn primary" id="runCompareBtn">Compare</button></div>
+          </div>
+        </div>
+        <div id="compareResults" class="hidden">
+          <div class="stats-grid" id="compareStats"></div>
+          <div class="card">
+            <h3>Common Students Performance</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Student ID</th><th>Name</th><th>Exam A</th><th>Exam B</th><th>Change</th></tr></thead>
+                <tbody id="compareTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="settings" class="section">
+        <div class="card">
+          <h3>Grade Scale</h3>
+          <p class="hint">Customize grades used in the system.</p>
+          <div id="gradeScaleEditor"></div>
+          <button class="btn primary admin-only" id="saveGradesBtn">Save Grade Scale</button>
+        </div>
+        <div class="card">
+          <h3>Default Pass Mark</h3>
+          <div class="form-group"><input type="number" id="defaultPassMark" min="0" max="100" value="75" /></div>
+          <button class="btn primary admin-only" id="savePassMarkBtn">Save Default</button>
+        </div>
+        <div class="card danger-zone admin-only">
+          <h3>Danger Zone</h3>
+          <p>These actions cannot be undone.</p>
+          <button class="btn danger" id="resetAllBtn">Reset Entire System</button>
+        </div>
+      </section>
+    
+      <!-- ===================== ACCOUNT ===================== -->
+      <section id="account" class="section">
+        <div class="card">
+          <h3>My Account</h3>
+          <div id="accountInfo">
+            <p>You are not logged in.</p>
+          </div>
+          <div style="margin-top:20px;">
+            <button id="logoutFromAccount" class="btn danger">Logout</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Keyboard Shortcuts</h3>
+          <ul style="line-height:1.9;color:var(--text-muted);padding-left:20px;">
+            <li><strong>Esc</strong> — Cancel editing</li>
+            <li><strong>Ctrl + P</strong> — Print results</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>About ExamMark Pro</h3>
+          <p style="color:var(--text-muted);line-height:1.6;">
+            A modern Examination Results System built for Pangasinan State University teachers and students.
+            Record scores, view rankings, statistics, compare exams, and export reports.
+          </p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div id="toastContainer"></div>
+  <script src="script.js"></script>
+</body>
+</html>
